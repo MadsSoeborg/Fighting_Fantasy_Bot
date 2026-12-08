@@ -7,7 +7,7 @@ A text-based RPG engine that brings the classic *Fighting Fantasy* gamebook expe
 *   **Interactive Fiction:** Play through the complete text adventure. Your choices determine whether you survive or perish.
 *   **Automated Rules:** The engine handles all 2d6 dice rolls for Combat, *Test Your Luck*, and Skill checks instantly.
 *   **RPG Mechanics:** Automatically tracks your **SKILL**, **STAMINA**, **LUCK**, Gold, and Inventory.
-*   **Save System:** Your progress is auto-saved after every page. You can quit at any time and resume exactly where you left off.
+*   **Save System:** Your progress is auto-saved after every page (in `saves/characters.json`). You can quit at any time and resume exactly where you left off.
 *   **Retro Visuals:** Features colored text output and ASCII art headers.
 *   **Data-Driven:** The entire story is powered by JSON files, making it easy to mod or fix.
 
@@ -46,11 +46,29 @@ When reading the story, you interact by typing commands into the terminal prompt
 *   **Make a Choice:** Type the **Number** of the option you want to take (e.g., `1`, `2`).
 *   **`s`** - **Show Stats:** Displays your current Health, Gold, Items, and Skills.
 *   **`e`** - **Eat Provision:** Consumes 1 Provision to heal 4 STAMINA points (cannot exceed initial Stamina).
-*   **`q`** - **Quit:** Saves and returns to the main menu/exits.
+*   **`q`** - **Quit:** Saves and returns to the main menu.
 
 ### Combat & Events
-*   **Combat:** Press `Enter` to advance rounds. The game handles attack rolls automatically.
-*   **Luck:** During combat or story events, you may be asked to *Test Your Luck*. Type `y` to burn a Luck point for a chance at a better outcome (e.g., dealing double damage).
+*   **Combat:** Press `Enter` to fight each Attack Round. The game handles attack rolls automatically.
+*   **Running away:** When a fight allows escape, type `r` instead. Fleeing costs 2 STAMINA, since the enemy strikes as you go.
+*   **Multiple enemies:** When fighting several foes at once, pick a target each round by number. The others still attack you.
+*   **Luck:** When you wound an enemy or are wounded, you may *Test Your Luck* (`y`). This costs 1 LUCK point. When you wound an enemy, Lucky adds +2 damage and Unlucky gives -1. When you are wounded, Lucky gives -1 damage and Unlucky +1.
+
+## Editing the Story
+
+For how the engine works internally, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+All story content lives in `data/`:
+
+*   `pages.json` holds every page, keyed by page id. The `type` field picks the handler (see `GameEngine.page_handlers` in `engine/game.py`).
+*   `enemies.json` holds enemy stats, referenced by id from combat pages.
+*   `items.json` holds item categories (e.g. `magic`, `silver`), used by checks such as `{"category": "silver"}`, and item powers (`attack_bonus`, `heal_after_battle`).
+
+After editing, run the tests. `tests/test_data.py` checks for broken links, unknown page types, effects or rules, item-name typos, and dice tables that don't cover every roll:
+
+```bash
+python -m unittest discover -s tests -t .
+```
 
 ## Cheat Code
 Struggling to survive?
