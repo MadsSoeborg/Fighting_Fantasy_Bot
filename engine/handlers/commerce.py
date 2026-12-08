@@ -1,174 +1,198 @@
-import time
-import random
 from colorama import Fore, Style
+
+from engine.utils import (
+    ask_yes_no,
+    pause,
+    print_bold,
+    print_error,
+    print_info,
+    print_success,
+    print_warning,
+    roll_dice,
+)
+
 from .base import BaseHandler
-from engine.utils import print_bold, print_error, print_success, print_warning, print_info
+
 
 class CommerceHandler(BaseHandler):
-
     def handle_transaction(self, page_data):
+        """A choice page where options may cost gold ("cost") or need something ("requires")."""
         self.display(page_data)
-        choices = page_data["choices"]
-        options = list(choices.items())
+        options = list(page_data["choices"].items())
 
         for i, (text, data) in enumerate(options, 1):
-            cost = data.get("cost", 0)
-            cost_str = f"{Fore.YELLOW}({cost} Gold){Style.RESET_ALL}" if cost > 0 else ""
-            print(f"{i}. {text} {cost_str}")
+            tags = []
+            if data.get("cost", 0) > 0:
+                tags.append(f"{data['cost']} Gold")
+            if "requires" in data:
+                tags.append(f"needs {self.game.describe_requirement(data['requires'])}")
+            tag_str = f" {Fore.YELLOW}({', '.join(tags)}){Style.RESET_ALL}" if tags else ""
+            print(f"{i}. {text}{tag_str}")
 
         while True:
-            cmd = self.game.get_input_cmd()
-            if self.game.handle_global_commands(cmd): continue
+            idx = self.prompt_option(len(options))
+            if idx is None:
+                return
+            _, data = options[idx]
+            cost = data.get("cost", 0)
 
-            try:
-                idx = int(cmd) - 1
-                if 0 <= idx < len(options):
-                    _, data = options[idx]
-                    cost = data.get("cost", 0)
-                    
-                    if self.game.character.gold < cost:
-                        print_warning(f"Not enough gold! You have {self.game.character.gold}.")
-                        continue
-                    
-                    if cost > 0:
-                        self.game.character.gold -= cost
-                        print_info(f"You pay {cost} Gold.")
+            if self.character.gold < cost:
+                print_warning(f"Not enough gold! You have {self.character.gold}.")
+                continue
+            requirement = data.get("requires")
+            if requirement and not self.game.meets_requirement(requirement):
+                print_warning(f"You don't have {self.game.describe_requirement(requirement)}.")
+                continue
 
-                    if "effect" in data:
-                        summary = self.game.character.apply_effects(data["effect"])
-                        print_success(f"Gained: {summary}")
-                        time.sleep(1)
+            if cost > 0:
+                self.character.gold -= cost
+                print_info(f"You pay {cost} Gold.")
+            if data.get("effect"):
+                summary = self.game.apply_effects(data["effect"])
+                if summary:
+                    print_success(f"Update: {summary}")
+                pause()
 
-                    self.game.character.current_location = data["next"]
-                    return
-            except ValueError:
-                pass
+            self.goto(data["next"])
+            return
 
     def handle_shop(self, page_data):
-        """Simple wrapper for shop_multi."""
-        self.handle_shop_multi(page_data)
-
-    def handle_shop_multi(self, page_data):
+        """Buy any number of the listed items, then leave."""
         self.display(page_data)
-        items = page_data["items"] # Dict of "Item Name": Cost
-        
+        items = list(page_data["items"].items())  # "Item Name": cost
+
         while True:
-            print_bold(f"\nYour Gold: {self.game.character.gold}")
-            item_list = list(items.items())
-            
-            for i, (name, cost) in enumerate(item_list, 1):
-                print(f"{i}. {name} - {Fore.YELLOW}{cost} Gold{Style.RESET_ALL}")
-            print(f"{len(item_list)+1}. Leave Shop")
+            print_bold(f"\nYour Gold: {self.character.gold}")
+            for i, (name, cost) in enumerate(items, 1):
+                owned = " (owned)" if self.character.has_item(name) else ""
+                print(f"{i}. {name} - {Fore.YELLOW}{cost} Gold{Style.RESET_ALL}{owned}")
+            print(f"{len(items) + 1}. Leave Shop")
 
-            try:
-                choice = input("\nBuy which item? > ").strip()
-                if choice == str(len(item_list) + 1):
-                    break
-                
-                idx = int(choice) - 1
-                if 0 <= idx < len(item_list):
-                    name, cost = item_list[idx]
-                    if self.game.character.gold >= cost:
-                        self.game.character.gold -= cost
-                        self.game.character.add_item(name)
-                        print_success(f"Bought {name}!")
-                    else:
-                        print_warning("Not enough gold!")
-                else:
-                    print_error("Invalid number.")
-            except ValueError:
-                print_error("Invalid input.")
+            choice = input("\nBuy which item? > ").strip()
+            if choice == str(len(items) + 1):
+                break
+            if not (choice.isdigit() and 1 <= int(choice) <= len(items)):
+                print_error("Invalid choice.")
+                continue
 
-        if "next" in page_data:
-            self.game.character.current_location = page_data["next"]
+            name, cost = items[int(choice) - 1]
+            if self.character.has_item(name):
+                print_warning(f"You already have the {name}.")
+            elif self.character.gold < cost:
+                print_warning("Not enough gold!")
+            else:
+                self.character.gold -= cost
+                self.character.add_item(name)
+                print_success(f"Bought {name}!")
+
+        self.goto(page_data["next"])
 
     def handle_pawn_shop(self, page_data):
         self.display(page_data)
-        sellable_items = page_data["items"] # Dict "Item": Value
+        prices = page_data["items"]  # "Item Name": value
 
         while True:
-            print_bold(f"\nYour Inventory: {', '.join(self.game.character.inventory)}")
-            print_bold(f"Your Gold: {self.game.character.gold}")
-            
-            user_has = [item for item in sellable_items if self.game.character.has_item(item)]
-            
-            if not user_has:
+            inventory = ", ".join(self.character.inventory) or "Empty"
+            print_bold(f"\nYour Inventory: {inventory}")
+            print_bold(f"Your Gold: {self.character.gold}")
+
+            sellable = self.game.owned_items(prices)
+            if not sellable:
                 print_warning("You have nothing else to sell here.")
-                input("Press Enter to leave...")
+                pause("Press Enter to leave...")
                 break
 
-            for i, item in enumerate(user_has, 1):
-                val = sellable_items[item]
-                print(f"{i}. Sell {item} for {Fore.YELLOW}{val} Gold{Style.RESET_ALL}")
-            print(f"{len(user_has)+1}. Leave")
+            for i, item in enumerate(sellable, 1):
+                print(
+                    f"{i}. Sell {item} for "
+                    f"{Fore.YELLOW}{self._price(prices, item)} Gold{Style.RESET_ALL}"
+                )
+            print(f"{len(sellable) + 1}. Leave")
 
-            try:
-                choice = input("\nSell what? > ").strip()
-                if choice == str(len(user_has) + 1):
-                    break
-                
-                idx = int(choice) - 1
-                if 0 <= idx < len(user_has):
-                    item_name = user_has[idx]
-                    val = sellable_items[item_name]
-                    self.game.character.remove_item(item_name)
-                    self.game.character.gold += val
-                    print_success(f"Sold {item_name} for {val} Gold.")
-                else:
-                    print_error("Invalid number.")
-            except ValueError:
-                print_error("Invalid input.")
+            choice = input("\nSell what? > ").strip()
+            if choice == str(len(sellable) + 1):
+                break
+            if not (choice.isdigit() and 1 <= int(choice) <= len(sellable)):
+                print_error("Invalid choice.")
+                continue
 
-        self.game.character.current_location = page_data["next"]
+            item = sellable[int(choice) - 1]
+            value = self._price(prices, item)
+            self.character.remove_item(item)
+            self.character.gold += value
+            print_success(f"Sold {item} for {value} Gold.")
+
+        self.goto(page_data["next"])
+
+    @staticmethod
+    def _price(prices, item):
+        return next(v for k, v in prices.items() if k.lower() == item.lower())
+
+    # --- Gambling ---
 
     def handle_dice_game(self, page_data):
         self.display(page_data)
         rules = page_data.get("rules", {})
         game_type = rules.get("game_type", "high_roll")
-        
-        if game_type == "high_roll":
-            stake = rules.get("stake", 2)
-            max_plays = rules.get("max_plays", 4)
-            plays = 0
-            
-            while plays < max_plays and self.game.character.gold >= stake:
-                print_info(f"Gold: {self.game.character.gold}. Stake: {stake}")
-                choice = input("Play a round? (y/n): ").lower()
-                if choice != 'y': break
-                
-                plays += 1
-                my_roll = random.randint(1, 6) + random.randint(1, 6)
-                dwarf_roll = random.randint(1, 6) + random.randint(1, 6)
-                
-                print(f"You rolled: {my_roll} | Dwarf rolled: {dwarf_roll}")
-                if my_roll > dwarf_roll:
-                    print_success(f"You win {stake*4} gold!")
-                    self.game.character.gold += (stake * 4)
-                elif dwarf_roll > my_roll:
-                    print_error("You lost.")
-                    self.game.character.gold -= stake
-                else:
-                    print("Draw.")
-            
-            self.game.character.current_location = page_data["next"]
 
+        if game_type == "high_roll":
+            self._play_high_roll(rules)
         elif game_type == "hot_potato":
-            wager = rules.get("wager", 5)
-            while True:
-                input("Press Enter to roll...")
-                roll = random.randint(1, 6)
-                print(f"You rolled: {roll}")
-                if roll == 1:
-                    print_error("You rolled a 1! You lose.")
-                    self.game.character.gold -= wager
-                    break
-                
-                time.sleep(0.5)
-                opp_roll = random.randint(1, 6)
-                print(f"Opponent rolled: {opp_roll}")
-                if opp_roll == 1:
-                    print_success("Opponent rolled a 1! You win.")
-                    self.game.character.gold += wager
-                    break
-            
-            self.game.character.current_location = page_data["next"]
+            self._play_hot_potato(rules)
+        else:
+            print_error(f"Unknown dice game: {game_type}")
+
+        print_bold(f"\nYour Gold: {self.character.gold}")
+        pause()
+        self.goto(page_data["next"])
+
+    def _play_high_roll(self, rules):
+        """Everyone stakes the same amount; the single highest 2d6 roll takes the pot."""
+        stake = rules.get("stake", 2)
+        opponents = rules.get("opponents", 1)
+        max_plays = rules.get("max_plays", 4)
+        pot = stake * (opponents + 1)
+
+        for play in range(1, max_plays + 1):
+            if self.character.gold < stake:
+                print_warning("You can't afford the stake.")
+                break
+            print_info(
+                f"\nRound {play}/{max_plays} - Gold: {self.character.gold}. "
+                f"Stake: {stake}, pot: {pot}"
+            )
+            if not ask_yes_no("Play a round?"):
+                break
+
+            my_roll = roll_dice(2)
+            their_rolls = [roll_dice(2) for _ in range(opponents)]
+            print(f"You rolled: {my_roll} | Opponents rolled: {', '.join(map(str, their_rolls))}")
+            best_other = max(their_rolls)
+            if my_roll > best_other:
+                print_success(f"You win the pot of {pot} Gold!")
+                self.character.gold += pot - stake
+            elif my_roll < best_other:
+                print_error(f"You lose your stake of {stake} Gold.")
+                self.character.gold -= stake
+            else:
+                print("A tie for the highest roll - stakes are returned.")
+
+    def _play_hot_potato(self, rules):
+        """Take turns rolling one die; whoever rolls a 1 pays the other."""
+        wager = rules.get("wager", 5)
+        while True:
+            pause("Press Enter to roll...")
+            roll = roll_dice(1)
+            print(f"You rolled: {roll}")
+            if roll == 1:
+                lost = min(wager, self.character.gold)
+                print_error(f"You rolled a 1! You lose and pay {lost} Gold.")
+                self.character.gold -= lost
+                return
+
+            opp_roll = roll_dice(1)
+            print(f"Opponent rolled: {opp_roll}")
+            if opp_roll == 1:
+                print_success(f"Opponent rolled a 1! You win {wager} Gold.")
+                self.character.gold += wager
+                return

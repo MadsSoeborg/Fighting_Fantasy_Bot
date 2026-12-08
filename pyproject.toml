@@ -1,0 +1,21 @@
+[project]
+name = "fighting-fantasy-cli"
+version = "0.1.0"
+description = "Terminal engine for Fighting Fantasy gamebooks"
+requires-python = ">=3.11"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes: unused imports/variables, undefined names
+    "I",    # isort: import ordering
+    "B",    # flake8-bugbear: likely bugs
+    "UP",   # pyupgrade: modern syntax for the target Python version
+    "SIM",  # flake8-simplify
+    "RUF",  # ruff-specific checks
+]

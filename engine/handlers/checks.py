@@ -1,178 +1,162 @@
-import time
-import random
+from engine.utils import (
+    match_roll,
+    pause,
+    print_bold,
+    print_error,
+    print_info,
+    print_success,
+    print_warning,
+    roll_spec,
+    safe_arithmetic,
+)
+
 from .base import BaseHandler
-from engine.utils import print_bold, print_error, print_success, print_info, print_warning
+
+
+def evaluate_template(value, roll):
+    """Turn an effect template such as "-{roll}*3" into a number."""
+    if isinstance(value, str) and "{roll}" in value:
+        return safe_arithmetic(value.format(roll=roll))
+    return value
+
 
 class CheckHandler(BaseHandler):
+    # --- Effects ---
 
     def handle_effect(self, page_data):
         self.display(page_data)
-        if "effects" in page_data:
-            summary = self.game.character.apply_effects(page_data["effects"])
-            print_success(f"Update: {summary}")
-        
-        input("\nPress Enter...")
-        self.game.character.current_location = page_data["next"]
+        if page_data.get("effects"):
+            summary = self.game.apply_effects(page_data["effects"])
+            if summary:
+                print_success(f"Update: {summary}")
+        pause()
+        self.goto(page_data["next"])
 
     def handle_random_effect(self, page_data):
         self.display(page_data)
-        input("Press Enter to roll die...")
-        roll = random.randint(1, 6)
+        pause("Press Enter to roll...")
+        roll = roll_spec(page_data.get("dice_roll", "1d6"))
         print_info(f"You rolled a {roll}!")
-        
-        effects = page_data["effect_template"].copy()
-        for key, val in effects.items():
-            if isinstance(val, str) and "{roll}" in val:
-                expr = val.format(roll=roll)
-                effects[key] = eval(expr) 
-        
-        summary = self.game.character.apply_effects(effects)
-        print_success(f"Result: {summary}")
-        input("Press Enter...")
-        self.game.character.current_location = page_data["next"]
 
-    def handle_luck_test(self, page_data):
-        self.display(page_data)
-        print_info(f"Your Luck: {self.game.character.luck}")
-        input("Press Enter to Test Your Luck...")
-        
-        if self.game.character.test_luck():
-            print_success("LUCKY! ✨")
-            self.game.character.current_location = page_data["outcomes"]["lucky"]
-        else:
-            print_error("UNLUCKY! 💀")
-            self.game.character.current_location = page_data["outcomes"]["unlucky"]
-        time.sleep(1)
-
-    def handle_luck_test_double(self, page_data):
-        self.display(page_data)
-        print_bold(f"\n--- First Test (Luck: {self.game.character.luck}) ---")
-        input("Press Enter...")
-        res1 = "lucky" if self.game.character.test_luck() else "unlucky"
-        print(res1.upper())
-        
-        time.sleep(1)
-        print_bold(f"\n--- Second Test (Luck: {self.game.character.luck}) ---")
-        input("Press Enter...")
-        res2 = "lucky" if self.game.character.test_luck() else "unlucky"
-        print(res2.upper())
-
-        outcome_key = f"{res1}_{res2}"
-        self.game.character.current_location = page_data["outcomes"][outcome_key]
-
-    def handle_skill_test(self, page_data):
-        self.display(page_data)
-        print_info(f"Your Skill: {self.game.character.skill}")
-        input("Press Enter to Test Your Skill...")
-        
-        if self.game.character.test_skill():
-            print_success("SUCCESS!")
-            self.game.character.current_location = page_data["outcomes"]["success"]
-        else:
-            print_error("FAILURE!")
-            self.game.character.current_location = page_data["outcomes"]["failure"]
-        time.sleep(1)
-
-    def handle_random_test(self, page_data):
-        self.display(page_data)
-        input("Press Enter to roll...")
-        roll = str(random.randint(1, 6))
-        print_info(f"You rolled a {roll}.")
-        
-        outcomes = page_data["outcomes"]
-        if roll in outcomes:
-            res = outcomes[roll]
-        elif "2-6" in outcomes and int(roll) >= 2:
-            res = outcomes["2-6"]
-        else:
-            res = list(outcomes.values())[0]
-
-        if res == "GAME_OVER":
-            self.game.handlers['story'].handle_game_over({"text": "Bad luck."})
-        else:
-            self.game.character.current_location = res
-
-    def handle_condition_item(self, page_data):
-        if self.game.character.has_item(page_data["check"]["item"]):
-            self.game.character.current_location = page_data["outcomes"]["success"]
-        else:
-            self.game.character.current_location = page_data["outcomes"]["failure"]
-
-    def handle_condition_item_any(self, page_data):
-        checks = page_data["checks"]
-        found_item = False
-        for check in checks:
-            if self.game.character.has_item(check["item"]):
-                found_item = True
-                break
-        if found_item:
-            self.game.character.current_location = page_data["outcomes"]["success"]
-        else:
-            self.game.character.current_location = page_data["outcomes"]["failure"]
-
-    def handle_condition_multi(self, page_data):
-        checks = page_data["checks"]
-        passed = True
-        for check in checks:
-            if check["type"] == "item":
-                if not self.game.character.has_item(check["value"]):
-                    passed = False
-                    break
-        if passed:
-            self.game.character.current_location = page_data["outcomes"]["success"]
-        else:
-            self.game.character.current_location = page_data["outcomes"]["failure"]
-
-    def handle_condition_gold(self, page_data):
-        if self.game.character.gold >= page_data["check"]["amount"]:
-            self.game.character.current_location = page_data["outcomes"]["success"]
-        else:
-            self.game.character.current_location = page_data["outcomes"]["failure"]
-
-    def handle_condition_combat(self, page_data):
-        """Checks who we fought recently (Page 138)."""
-        target_enemy = page_data["check"].get("last_enemy_fought", "").lower()
-        # Game engine needs to track this during combat
-        last_fought = getattr(self.game, "last_enemy_fought", "").lower()
-        
-        # Flexible matching
-        if target_enemy in last_fought:
-            self.game.character.current_location = page_data["outcomes"]["success"]
-        else:
-            self.game.character.current_location = page_data["outcomes"]["failure"]
-
-    def handle_random_encounter(self, page_data):
-        self.display(page_data)
-        input("Press Enter to see what appears...")
-        roll = str(random.randint(1, 6))
-        enemy_id = page_data["encounters"][roll]
-        
-        combat_data = {
-            "text": f"A creature appears! It is a {self.game.enemy_data[enemy_id]['name']}!",
-            "enemies": [enemy_id],
-            "outcomes": page_data["outcomes"]
+        effects = {
+            key: evaluate_template(val, roll) for key, val in page_data["effect_template"].items()
         }
-        self.game.handlers['combat'].handle_combat(combat_data)
+        summary = self.game.apply_effects(effects)
+        if summary:
+            print_success(f"Result: {summary}")
+        pause()
+        self.goto(page_data["next"])
 
     def handle_special_heal(self, page_data):
         self.display(page_data)
         heal_unit = page_data.get("heal_per_arrow", 2)
         print_info("The old man looks at your wounds...")
         while True:
-            try:
-                arrows = int(input("How many arrows hit you? (0 if none): "))
-                if arrows < 0: continue
+            answer = input("How many arrows hit you? (0 if none): ").strip()
+            if answer.isdigit():
+                arrows = int(answer)
                 break
-            except ValueError: pass
 
         if arrows > 0:
-            total = arrows * heal_unit
-            self.game.character.heal(total)
-            print_success(f"Regained {total} STAMINA.")
-        
-        if "effects" in page_data:
-            summary = self.game.character.apply_effects(page_data["effects"])
-            print_warning(f"Exchange: {summary}")
+            before = self.character.stamina
+            self.character.heal(arrows * heal_unit)
+            print_success(f"Regained {self.character.stamina - before} STAMINA.")
 
-        input("\nPress Enter...")
-        self.game.character.current_location = page_data["next"]
+        if page_data.get("effects"):
+            summary = self.game.apply_effects(page_data["effects"])
+            if summary:
+                print_warning(f"Exchange: {summary}")
+
+        pause()
+        self.goto(page_data["next"])
+
+    # --- Tests ---
+
+    def handle_luck_test(self, page_data):
+        self.display(page_data)
+        print_info(f"Your Luck: {self.character.luck}")
+        pause("Press Enter to Test Your Luck...")
+
+        if self.character.test_luck():
+            print_success("LUCKY! ✨")
+            self.goto(page_data["outcomes"]["lucky"])
+        else:
+            print_error("UNLUCKY! 💀")
+            self.goto(page_data["outcomes"]["unlucky"])
+        pause()
+
+    def handle_luck_test_double(self, page_data):
+        self.display(page_data)
+        results = []
+        for label in ("First", "Second"):
+            print_bold(f"\n--- {label} Test (Luck: {self.character.luck}) ---")
+            pause("Press Enter to Test Your Luck...")
+            lucky = self.character.test_luck()
+            (print_success if lucky else print_error)("LUCKY!" if lucky else "UNLUCKY!")
+            results.append("lucky" if lucky else "unlucky")
+
+        self.goto(page_data["outcomes"]["_".join(results)])
+        pause()
+
+    def handle_skill_test(self, page_data):
+        self.display(page_data)
+        print_info(f"Your Skill: {self.character.skill}")
+        pause("Press Enter to Test Your Skill...")
+
+        if self.character.test_skill():
+            print_success("SUCCESS!")
+            self.goto(page_data["outcomes"]["success"])
+        else:
+            print_error("FAILURE!")
+            self.goto(page_data["outcomes"]["failure"])
+        pause()
+
+    def handle_random_test(self, page_data):
+        self.display(page_data)
+        pause("Press Enter to roll...")
+        roll = roll_spec(page_data.get("dice_roll", "1d6"))
+        print_info(f"You rolled a {roll}.")
+
+        target = match_roll(page_data["outcomes"], roll)
+        if target is None:
+            print_error(f"No outcome defined for a roll of {roll}.")
+            self.game.running = False
+        else:
+            self.goto(target)
+        pause()
+
+    # --- Conditions (resolved automatically, no input needed) ---
+
+    def handle_condition_item(self, page_data):
+        self.branch(page_data, self.game.meets_requirement(page_data["check"]))
+
+    def handle_condition_item_any(self, page_data):
+        self.branch(page_data, any(self.game.meets_requirement(c) for c in page_data["checks"]))
+
+    def handle_condition_multi(self, page_data):
+        # Checks are written as {"type": "item", "value": "Lotus Flower"}.
+        checks = [{c["type"]: c["value"]} for c in page_data["checks"]]
+        self.branch(page_data, all(self.game.meets_requirement(c) for c in checks))
+
+    def handle_condition_gold(self, page_data):
+        self.branch(page_data, self.game.meets_requirement({"gold": page_data["check"]["amount"]}))
+
+    def handle_condition_combat(self, page_data):
+        """Branch on which enemy (by id in data/enemies.json) we fought most recently."""
+        target = page_data["check"]["last_enemy_fought"]
+        self.branch(page_data, self.character.last_enemy_fought == target)
+
+    # --- Encounters ---
+
+    def handle_random_encounter(self, page_data):
+        self.display(page_data)
+        pause("Press Enter to see what appears...")
+        roll = roll_spec(page_data.get("dice_roll", "1d6"))
+        enemy_id = match_roll(page_data["encounters"], roll)
+        print_warning(
+            f"You rolled a {roll}. A creature appears! "
+            f"It is a {self.game.enemy_data[enemy_id]['name']}!"
+        )
+
+        combat_data = {"enemies": [enemy_id], "outcomes": page_data["outcomes"]}
+        self.game.handlers["combat"].handle_combat(combat_data, show_page=False)
