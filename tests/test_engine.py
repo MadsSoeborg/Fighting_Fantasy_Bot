@@ -3,7 +3,7 @@ import unittest
 from unittest import mock
 
 from engine.handlers.base import GAME_OVER
-from tests.helpers import EngineTestCase, PAGES, ENEMIES, make_character
+from tests.helpers import ENEMIES, PAGES, EngineTestCase, make_character
 
 
 def fixed_rolls(*values):
@@ -12,7 +12,6 @@ def fixed_rolls(*values):
 
 
 class GameLoopTest(EngineTestCase):
-
     def test_quit_from_choice_page_saves_and_returns(self):
         self.engine.save_character()
         with mock.patch("builtins.input", side_effect=["e", "q"]):
@@ -46,7 +45,6 @@ class GameLoopTest(EngineTestCase):
 
 
 class PageHandlerTest(EngineTestCase):
-
     def test_auto_page_applies_effects(self):
         self.char.gold = 8
         self.assertEqual(self.run_page("109", [""]), "151")
@@ -133,7 +131,6 @@ class PageHandlerTest(EngineTestCase):
 
 
 class CombatTest(EngineTestCase):
-
     def test_win_moves_to_win_page(self):
         # Pirate (SKILL 7, STAMINA 5) needs 3 wounds; decline luck tests.
         with fixed_rolls(12, 2, 12, 2, 12, 2):
@@ -141,10 +138,10 @@ class CombatTest(EngineTestCase):
 
     def test_extra_enemy_damage_only_applies_to_player(self):
         # Blacksmith wounds you for 3 (red-hot bar); your wounds stay at 2.
-        with fixed_rolls(2, 12):
-            with mock.patch("builtins.input", side_effect=["n"]):
-                self.engine.handlers["combat"]._fight_round(1, [dict(name="Smith", skill=8, stamina=8, id="x")],
-                                                            None, PAGES["323"]["rules"])
+        with fixed_rolls(2, 12), mock.patch("builtins.input", side_effect=["n"]):
+            self.engine.handlers["combat"]._fight_round(
+                1, [dict(name="Smith", skill=8, stamina=8, id="x")], None, PAGES["323"]["rules"]
+            )
         self.assertEqual(self.char.stamina, 17)
 
     def test_escape_costs_a_wound(self):
@@ -164,9 +161,8 @@ class CombatTest(EngineTestCase):
     def test_multi_combat_only_damages_target(self):
         enemies = [dict(name="Twin", skill=4, stamina=4), dict(name="Twin", skill=4, stamina=4)]
         handler = self.engine.handlers["combat"]
-        with fixed_rolls(12, 2, 2):
-            with mock.patch("builtins.input", return_value="n"):
-                handler._fight_round(1, enemies, enemies[1], {})
+        with fixed_rolls(12, 2, 2), mock.patch("builtins.input", return_value="n"):
+            handler._fight_round(1, enemies, enemies[1], {})
         self.assertEqual([e["stamina"] for e in enemies], [4, 2])
 
     def test_magic_shield_bonus_and_healing_brooch(self):
@@ -178,7 +174,10 @@ class CombatTest(EngineTestCase):
         self.assertEqual(self.char.stamina, 11)
 
     def test_random_encounter_records_enemy(self):
-        with mock.patch("engine.handlers.checks.roll_spec", return_value=5), fixed_rolls(*([12, 2] * 4)):
+        with (
+            mock.patch("engine.handlers.checks.roll_spec", return_value=5),
+            fixed_rolls(*([12, 2] * 4)),
+        ):
             self.run_page("201_wander", [""] + ["", "n"] * 4 + [""])
         self.assertEqual(self.char.last_enemy_fought, "wandering_ape_man")
         self.assertEqual(self.char.current_location, "138")

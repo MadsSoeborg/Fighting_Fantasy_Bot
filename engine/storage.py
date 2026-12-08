@@ -1,6 +1,7 @@
 import json
 import os
 import tempfile
+
 from models.character import Character
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -13,7 +14,7 @@ class SaveManager:
 
     def _load_all(self):
         try:
-            with open(self.file_path, "r", encoding="utf-8") as f:
+            with open(self.file_path, encoding="utf-8") as f:
                 return json.load(f)
         except FileNotFoundError:
             return {}

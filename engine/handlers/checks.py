@@ -1,8 +1,16 @@
-from .base import BaseHandler
 from engine.utils import (
-    print_bold, print_error, print_success, print_info, print_warning, pause,
-    roll_spec, match_roll, safe_arithmetic,
+    match_roll,
+    pause,
+    print_bold,
+    print_error,
+    print_info,
+    print_success,
+    print_warning,
+    roll_spec,
+    safe_arithmetic,
 )
+
+from .base import BaseHandler
 
 
 def evaluate_template(value, roll):
@@ -13,7 +21,6 @@ def evaluate_template(value, roll):
 
 
 class CheckHandler(BaseHandler):
-
     # --- Effects ---
 
     def handle_effect(self, page_data):
@@ -31,7 +38,9 @@ class CheckHandler(BaseHandler):
         roll = roll_spec(page_data.get("dice_roll", "1d6"))
         print_info(f"You rolled a {roll}!")
 
-        effects = {key: evaluate_template(val, roll) for key, val in page_data["effect_template"].items()}
+        effects = {
+            key: evaluate_template(val, roll) for key, val in page_data["effect_template"].items()
+        }
         summary = self.game.apply_effects(effects)
         if summary:
             print_success(f"Result: {summary}")
@@ -144,7 +153,9 @@ class CheckHandler(BaseHandler):
         pause("Press Enter to see what appears...")
         roll = roll_spec(page_data.get("dice_roll", "1d6"))
         enemy_id = match_roll(page_data["encounters"], roll)
-        print_warning(f"You rolled a {roll}. A creature appears! It is a {self.game.enemy_data[enemy_id]['name']}!")
+        print_warning(
+            f"You rolled a {roll}. A creature appears! It is a {self.game.enemy_data[enemy_id]['name']}!"
+        )
 
         combat_data = {"enemies": [enemy_id], "outcomes": page_data["outcomes"]}
-        self.game.handlers['combat'].handle_combat(combat_data, show_page=False)
+        self.game.handlers["combat"].handle_combat(combat_data, show_page=False)

@@ -1,12 +1,20 @@
 from colorama import Fore, Style
-from .base import BaseHandler
+
 from engine.utils import (
-    print_bold, print_error, print_success, print_warning, print_info, pause, ask_yes_no, roll_dice,
+    ask_yes_no,
+    pause,
+    print_bold,
+    print_error,
+    print_info,
+    print_success,
+    print_warning,
+    roll_dice,
 )
+
+from .base import BaseHandler
 
 
 class CommerceHandler(BaseHandler):
-
     def handle_transaction(self, page_data):
         """A choice page where options may cost gold ("cost") or need something ("requires")."""
         self.display(page_data)
@@ -84,7 +92,7 @@ class CommerceHandler(BaseHandler):
         prices = page_data["items"]  # "Item Name": value
 
         while True:
-            inventory = ', '.join(self.character.inventory) or "Empty"
+            inventory = ", ".join(self.character.inventory) or "Empty"
             print_bold(f"\nYour Inventory: {inventory}")
             print_bold(f"Your Gold: {self.character.gold}")
 
@@ -95,7 +103,9 @@ class CommerceHandler(BaseHandler):
                 break
 
             for i, item in enumerate(sellable, 1):
-                print(f"{i}. Sell {item} for {Fore.YELLOW}{self._price(prices, item)} Gold{Style.RESET_ALL}")
+                print(
+                    f"{i}. Sell {item} for {Fore.YELLOW}{self._price(prices, item)} Gold{Style.RESET_ALL}"
+                )
             print(f"{len(sellable) + 1}. Leave")
 
             choice = input("\nSell what? > ").strip()
@@ -146,7 +156,9 @@ class CommerceHandler(BaseHandler):
             if self.character.gold < stake:
                 print_warning("You can't afford the stake.")
                 break
-            print_info(f"\nRound {play}/{max_plays} - Gold: {self.character.gold}. Stake: {stake}, pot: {pot}")
+            print_info(
+                f"\nRound {play}/{max_plays} - Gold: {self.character.gold}. Stake: {stake}, pot: {pot}"
+            )
             if not ask_yes_no("Play a round?"):
                 break
 

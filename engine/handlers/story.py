@@ -1,9 +1,9 @@
+from engine.utils import clear_screen, pause, print_header, print_success, print_wrapped
+
 from .base import BaseHandler
-from engine.utils import print_success, print_wrapped, clear_screen, print_header, pause
 
 
 class StoryHandler(BaseHandler):
-
     def handle_choice(self, page_data):
         self.display(page_data)
         choices = page_data["choices"]
@@ -28,14 +28,14 @@ class StoryHandler(BaseHandler):
     def handle_game_over(self, page_data):
         clear_screen()
         print_header("GAME OVER")
-        print_wrapped(page_data.get('text', ''))
+        print_wrapped(page_data.get("text", ""))
         self.game.end_game()
         pause("Press Enter to return to menu...")
 
     def handle_victory(self, page_data):
         clear_screen()
         print_header("VICTORY!")
-        print_wrapped(page_data.get('text', ''))
+        print_wrapped(page_data.get("text", ""))
         print_success("You have conquered the City of Thieves!")
         self.game.end_game()
         pause("Press Enter to return to menu...")

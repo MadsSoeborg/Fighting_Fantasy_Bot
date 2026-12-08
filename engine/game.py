@@ -2,14 +2,20 @@ import random
 
 from colorama import Fore, Style
 
-from models.character import Character
+from engine.handlers import CheckHandler, CombatHandler, CommerceHandler, StoryHandler
+from engine.handlers.base import GAME_OVER
 from engine.storage import SaveManager
 from engine.utils import (
-    clear_screen, print_header, print_error, print_success, print_warning,
-    print_wrapped, print_bold, pause,
+    clear_screen,
+    pause,
+    print_bold,
+    print_error,
+    print_header,
+    print_success,
+    print_warning,
+    print_wrapped,
 )
-from engine.handlers import CombatHandler, StoryHandler, CommerceHandler, CheckHandler
-from engine.handlers.base import GAME_OVER
+from models.character import Character
 
 GOD_MODE_NAME = "ian livingstone"
 
@@ -20,7 +26,9 @@ class GameEngine:
     ENGINE_EFFECT_KEYS = frozenset({"give_items", "lose_category", "lose_gold_or_item"})
     EFFECT_KEYS = Character.EFFECT_KEYS | ENGINE_EFFECT_KEYS
 
-    def __init__(self, story_data, enemy_data, item_data=None, save_manager=None, user_id="local_player"):
+    def __init__(
+        self, story_data, enemy_data, item_data=None, save_manager=None, user_id="local_player"
+    ):
         self.story_data = story_data
         self.enemy_data = enemy_data
         self.item_data = item_data or {}
@@ -36,37 +44,37 @@ class GameEngine:
         combat = CombatHandler(self)
         commerce = CommerceHandler(self)
         check = CheckHandler(self)
-        self.handlers = {'story': story, 'combat': combat, 'commerce': commerce, 'check': check}
+        self.handlers = {"story": story, "combat": combat, "commerce": commerce, "check": check}
 
         self.page_handlers = {
             # Story
-            "choice":             story.handle_choice,
-            "auto":               story.handle_auto,
-            "game_over":          story.handle_game_over,
-            "victory":            story.handle_victory,
+            "choice": story.handle_choice,
+            "auto": story.handle_auto,
+            "game_over": story.handle_game_over,
+            "victory": story.handle_victory,
             # Combat
-            "combat":             combat.handle_combat,
-            "multi_combat":       combat.handle_multi_combat,
+            "combat": combat.handle_combat,
+            "multi_combat": combat.handle_multi_combat,
             # Commerce
-            "transaction":        commerce.handle_transaction,
-            "shop":               commerce.handle_shop,
-            "shop_multi":         commerce.handle_shop,
-            "pawn_shop":          commerce.handle_pawn_shop,
-            "dice_game":          commerce.handle_dice_game,
+            "transaction": commerce.handle_transaction,
+            "shop": commerce.handle_shop,
+            "shop_multi": commerce.handle_shop,
+            "pawn_shop": commerce.handle_pawn_shop,
+            "dice_game": commerce.handle_dice_game,
             # Checks / conditions
-            "luck_test":          check.handle_luck_test,
-            "luck_test_double":   check.handle_luck_test_double,
-            "skill_test":         check.handle_skill_test,
-            "random_test":        check.handle_random_test,
-            "effect":             check.handle_effect,
-            "random_effect":      check.handle_random_effect,
-            "condition_item":     check.handle_condition_item,
-            "condition_multi":    check.handle_condition_multi,
+            "luck_test": check.handle_luck_test,
+            "luck_test_double": check.handle_luck_test_double,
+            "skill_test": check.handle_skill_test,
+            "random_test": check.handle_random_test,
+            "effect": check.handle_effect,
+            "random_effect": check.handle_random_effect,
+            "condition_item": check.handle_condition_item,
+            "condition_multi": check.handle_condition_multi,
             "condition_item_any": check.handle_condition_item_any,
-            "condition_gold":     check.handle_condition_gold,
-            "condition_combat":   check.handle_condition_combat,
-            "random_encounter":   check.handle_random_encounter,
-            "special_heal":       check.handle_special_heal,
+            "condition_gold": check.handle_condition_gold,
+            "condition_combat": check.handle_condition_combat,
+            "random_encounter": check.handle_random_encounter,
+            "special_heal": check.handle_special_heal,
         }
 
     # --- Persistence Wrappers ---
@@ -92,18 +100,20 @@ class GameEngine:
 
     # --- Global Input ---
     def get_input_cmd(self):
-        print(f"\n{Fore.LIGHTBLACK_EX}[Commands: # to choose, 's' for stats, 'e' to eat, 'q' to save & quit]{Style.RESET_ALL}")
+        print(
+            f"\n{Fore.LIGHTBLACK_EX}[Commands: # to choose, 's' for stats, 'e' to eat, 'q' to save & quit]{Style.RESET_ALL}"
+        )
         return input("> ").strip().lower()
 
     def handle_global_commands(self, cmd):
         """Handle commands available on every choice prompt. Returns True if cmd was one."""
-        if cmd == 'q':
+        if cmd == "q":
             self.running = False
             return True
-        if cmd == 's':
+        if cmd == "s":
             print(self.character)
             return True
-        if cmd == 'e':
+        if cmd == "e":
             print_bold(self.character.eat_provision())
             return True
         return False
@@ -112,7 +122,7 @@ class GameEngine:
         # Sub-pages such as "248_pay_items" are labelled with their book section number.
         print_header(f"Page {self.character.current_location.split('_')[0]}")
         if page_data.get("text"):
-            print_wrapped(page_data['text'])
+            print_wrapped(page_data["text"])
             print("-" * 60)
 
     # --- Items & Requirements ---
@@ -128,8 +138,11 @@ class GameEngine:
 
     def _item_bonus(self, table):
         """Sum the values of the items in an items.json table that the player carries."""
-        return sum(value for item, value in self.item_data.get(table, {}).items()
-                   if self.character.has_item(item))
+        return sum(
+            value
+            for item, value in self.item_data.get(table, {}).items()
+            if self.character.has_item(item)
+        )
 
     def attack_bonus(self):
         return self._item_bonus("attack_bonus")
@@ -193,7 +206,9 @@ class GameEngine:
                 pool = self.items_in_category(give["category"])
             else:
                 pool = self.owned_items(give["items"])
-            for item in self.choose_items(pool, give.get("count", 1), "Which item will you hand over?"):
+            for item in self.choose_items(
+                pool, give.get("count", 1), "Which item will you hand over?"
+            ):
                 c.remove_item(item)
                 summary.append(f"Gave away: {item}")
 
@@ -250,7 +265,7 @@ class GameEngine:
             page_id = self.character.current_location
 
             if page_id == GAME_OVER:
-                self.handlers['story'].handle_game_over({"text": "Your adventure ends here."})
+                self.handlers["story"].handle_game_over({"text": "Your adventure ends here."})
                 break
 
             page_data = self.story_data.get(page_id)
@@ -266,7 +281,7 @@ class GameEngine:
             if self.character.is_dead():
                 print_error("\nYour STAMINA has reached 0.")
                 pause()
-                self.handlers['story'].handle_game_over({"text": "You have died."})
+                self.handlers["story"].handle_game_over({"text": "You have died."})
                 break
 
             # Saved after every page, and also when the player quits.
@@ -285,7 +300,7 @@ class GameEngine:
         print_header("NEW ADVENTURE")
         if self.load_character():
             print_warning("Character exists. Overwrite? (y/n)")
-            if input("> ").strip().lower() != 'y':
+            if input("> ").strip().lower() != "y":
                 return False
 
         name = input("\nName: ").strip() or "Adventurer"

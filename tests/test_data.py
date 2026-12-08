@@ -3,20 +3,26 @@
 Run this after editing the story: it catches broken links, typos in item or
 enemy names, and mechanics the engine would silently ignore.
 """
+
 import unittest
 
 from engine.game import GameEngine
 from engine.handlers.base import GAME_OVER
-from engine.utils import dice_sides, match_roll, roll_spec
 from engine.handlers.checks import evaluate_template
+from engine.utils import dice_sides, match_roll, roll_spec
 from models.character import STARTING_INVENTORY
-from tests.helpers import PAGES, ENEMIES, ITEMS
+from tests.helpers import ENEMIES, ITEMS, PAGES
 
 ENGINE = GameEngine(PAGES, ENEMIES, ITEMS)
 
 COMBAT_RULES = {
-    "player_attack_modifier", "enemy_extra_damage", "enemy_extra_damage_on_roll",
-    "escape_unconditional", "escape_after_rounds", "escape_after", "max_rounds",
+    "player_attack_modifier",
+    "enemy_extra_damage",
+    "enemy_extra_damage_on_roll",
+    "escape_unconditional",
+    "escape_after_rounds",
+    "escape_after",
+    "max_rounds",
 }
 DICE_GAME_RULES = {"game_type", "stake", "opponents", "max_plays", "wager"}
 
@@ -77,7 +83,6 @@ def obtainable_items():
 
 
 class StoryDataTest(unittest.TestCase):
-
     def assertNoProblems(self, problems):
         self.assertEqual(problems, [], "\n" + "\n".join(map(str, problems)))
 
@@ -85,8 +90,13 @@ class StoryDataTest(unittest.TestCase):
         self.assertIn("1", PAGES)
 
     def test_every_page_type_has_a_handler(self):
-        self.assertNoProblems([(pid, p.get("type")) for pid, p in PAGES.items()
-                               if p.get("type", "choice") not in ENGINE.page_handlers])
+        self.assertNoProblems(
+            [
+                (pid, p.get("type"))
+                for pid, p in PAGES.items()
+                if p.get("type", "choice") not in ENGINE.page_handlers
+            ]
+        )
 
     def test_all_links_resolve(self):
         problems = []
@@ -108,9 +118,13 @@ class StoryDataTest(unittest.TestCase):
         self.assertNoProblems(problems)
 
     def test_enemy_stats_valid(self):
-        self.assertNoProblems([(eid, e) for eid, e in ENEMIES.items()
-                               if set(e) != {"name", "skill", "stamina"}
-                               or e["skill"] <= 0 or e["stamina"] <= 0])
+        self.assertNoProblems(
+            [
+                (eid, e)
+                for eid, e in ENEMIES.items()
+                if set(e) != {"name", "skill", "stamina"} or e["skill"] <= 0 or e["stamina"] <= 0
+            ]
+        )
 
     def test_effect_keys_are_supported(self):
         problems = []
@@ -135,7 +149,11 @@ class StoryDataTest(unittest.TestCase):
         problems = []
         for pid, page in PAGES.items():
             if page.get("type") in ("combat", "multi_combat", "random_encounter"):
-                needed = {"lose", "win_fast", "win_slow"} if "max_rounds" in page.get("rules", {}) else {"lose", "win"}
+                needed = (
+                    {"lose", "win_fast", "win_slow"}
+                    if "max_rounds" in page.get("rules", {})
+                    else {"lose", "win"}
+                )
                 if set(page["outcomes"]) != needed:
                     problems.append((pid, sorted(page["outcomes"])))
                 if page.get("type") != "random_encounter" and not page.get("enemies"):
@@ -146,30 +164,52 @@ class StoryDataTest(unittest.TestCase):
         expected = {
             "luck_test": {"lucky", "unlucky"},
             "skill_test": {"success", "failure"},
-            "luck_test_double": {"lucky_lucky", "lucky_unlucky", "unlucky_lucky", "unlucky_unlucky"},
+            "luck_test_double": {
+                "lucky_lucky",
+                "lucky_unlucky",
+                "unlucky_lucky",
+                "unlucky_unlucky",
+            },
         }
-        for cond in ("condition_item", "condition_item_any", "condition_multi",
-                     "condition_gold", "condition_combat"):
+        for cond in (
+            "condition_item",
+            "condition_item_any",
+            "condition_multi",
+            "condition_gold",
+            "condition_combat",
+        ):
             expected[cond] = {"success", "failure"}
-        self.assertNoProblems([(pid, sorted(p["outcomes"])) for pid, p in PAGES.items()
-                               if p.get("type") in expected and set(p["outcomes"]) != expected[p["type"]]])
+        self.assertNoProblems(
+            [
+                (pid, sorted(p["outcomes"]))
+                for pid, p in PAGES.items()
+                if p.get("type") in expected and set(p["outcomes"]) != expected[p["type"]]
+            ]
+        )
 
     def test_roll_tables_cover_every_result(self):
         problems = []
         for pid, page in PAGES.items():
-            table = page.get("encounters") if page.get("type") == "random_encounter" else (
-                page.get("outcomes") if page.get("type") == "random_test" else None)
+            table = (
+                page.get("encounters")
+                if page.get("type") == "random_encounter"
+                else (page.get("outcomes") if page.get("type") == "random_test" else None)
+            )
             if table is None:
                 continue
             low, high = dice_sides(page.get("dice_roll", "1d6"))
-            problems.extend((pid, roll) for roll in range(low, high + 1) if match_roll(table, roll) is None)
+            problems.extend(
+                (pid, roll) for roll in range(low, high + 1) if match_roll(table, roll) is None
+            )
         self.assertNoProblems(problems)
 
     def test_effect_templates_evaluate(self):
         for pid, page in PAGES.items():
             for key, value in page.get("effect_template", {}).items():
                 with self.subTest(page=pid, key=key):
-                    self.assertIsInstance(evaluate_template(value, roll_spec(page.get("dice_roll", "1d6"))), int)
+                    self.assertIsInstance(
+                        evaluate_template(value, roll_spec(page.get("dice_roll", "1d6"))), int
+                    )
 
     def test_requirements_are_valid(self):
         problems = []
@@ -196,8 +236,13 @@ class StoryDataTest(unittest.TestCase):
         for key in ("attack_bonus", "heal_after_battle"):
             referenced.extend((f"items.json:{key}", i) for i in ITEMS.get(key, {}))
 
-        self.assertNoProblems([(pid, item) for pid, item in referenced
-                               if item.lower() not in obtainable and item.lower() not in KNOWN_UNOBTAINABLE])
+        self.assertNoProblems(
+            [
+                (pid, item)
+                for pid, item in referenced
+                if item.lower() not in obtainable and item.lower() not in KNOWN_UNOBTAINABLE
+            ]
+        )
 
 
 if __name__ == "__main__":

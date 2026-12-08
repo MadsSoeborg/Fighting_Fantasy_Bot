@@ -15,17 +15,21 @@ init(autoreset=True)
 
 # --- Output ---
 
-def clear_screen():
-    os.system('cls' if os.name == 'nt' else 'clear')
 
-@functools.lru_cache(maxsize=None)
+def clear_screen():
+    os.system("cls" if os.name == "nt" else "clear")
+
+
+@functools.cache
 def _ascii_art(text):
     # pyfiglet re-reads its font file on every call, so cache rendered headers.
-    return pyfiglet.figlet_format(text, font='small')
+    return pyfiglet.figlet_format(text, font="small")
+
 
 def print_header(text):
     print(f"{Fore.CYAN}{_ascii_art(text)}{Style.RESET_ALL}")
-    print(f"{Fore.CYAN}{'='*60}{Style.RESET_ALL}")
+    print(f"{Fore.CYAN}{'=' * 60}{Style.RESET_ALL}")
+
 
 def print_wrapped(text, width=70):
     text = textwrap.dedent(text).strip()
@@ -33,17 +37,22 @@ def print_wrapped(text, width=70):
         print(textwrap.fill(paragraph, width=width))
     print()
 
+
 def print_bold(text):
     print(f"{Style.BRIGHT}{text}{Style.RESET_ALL}")
+
 
 def print_error(text):
     print(f"{Fore.RED}{text}{Style.RESET_ALL}")
 
+
 def print_success(text):
     print(f"{Fore.GREEN}{text}{Style.RESET_ALL}")
 
+
 def print_warning(text):
     print(f"{Fore.YELLOW}{text}{Style.RESET_ALL}")
+
 
 def print_info(text):
     print(f"{Fore.BLUE}{text}{Style.RESET_ALL}")
@@ -51,8 +60,10 @@ def print_info(text):
 
 # --- Input ---
 
+
 def pause(message="Press Enter to continue..."):
     input(f"\n{message}")
+
 
 def ask_yes_no(prompt):
     return input(f"{prompt} (y/n): ").strip().lower() in ("y", "yes")
@@ -62,8 +73,10 @@ def ask_yes_no(prompt):
 
 _DICE_PATTERN = re.compile(r"^\s*(\d*)d(\d+)\s*$", re.IGNORECASE)
 
+
 def roll_dice(number_of_dice=1, sides=6):
     return sum(random.randint(1, sides) for _ in range(number_of_dice))
+
 
 def roll_spec(spec="1d6"):
     """Roll dice described in standard notation, e.g. '1d6' or '2d6'."""
@@ -73,6 +86,7 @@ def roll_spec(spec="1d6"):
     count = int(match.group(1) or 1)
     return roll_dice(count, int(match.group(2)))
 
+
 def dice_sides(spec="1d6"):
     """The (min, max) total a dice spec can produce."""
     match = _DICE_PATTERN.match(spec)
@@ -80,6 +94,7 @@ def dice_sides(spec="1d6"):
         raise ValueError(f"Invalid dice notation: {spec!r}")
     count = int(match.group(1) or 1)
     return count, count * int(match.group(2))
+
 
 def match_roll(table, roll):
     """Look up a roll in a table keyed by single values ('3') or ranges ('2-6')."""
@@ -101,8 +116,10 @@ _OPERATORS = {
     ast.UAdd: operator.pos,
 }
 
+
 def safe_arithmetic(expression):
     """Evaluate a simple integer expression without using eval()."""
+
     def _eval(node):
         if isinstance(node, ast.Expression):
             return _eval(node.body)

@@ -1,8 +1,9 @@
 import json
 import os
 import sys
+
 from engine.game import GameEngine
-from engine.utils import clear_screen, print_header, print_error, pause
+from engine.utils import clear_screen, pause, print_error, print_header
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 
@@ -10,7 +11,7 @@ DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 def load_json(filename):
     path = os.path.join(DATA_DIR, filename)
     try:
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             return json.load(f)
     except FileNotFoundError as e:
         print_error(f"FATAL: Could not load data file. {e}")
@@ -47,7 +48,7 @@ def main_menu():
             engine.show_stats()
         elif choice == "4":
             confirm = input("Are you sure you want to delete your character? (y/n): ")
-            if confirm.strip().lower() == 'y':
+            if confirm.strip().lower() == "y":
                 if engine.delete_character():
                     print("Character deleted.")
                 else:
@@ -59,7 +60,7 @@ def main_menu():
 
 
 if __name__ == "__main__":
-    os.system('')  # Enables ANSI colour codes in older Windows consoles.
+    os.system("")  # Enables ANSI colour codes in older Windows consoles.
     try:
         main_menu()
     except (KeyboardInterrupt, EOFError):

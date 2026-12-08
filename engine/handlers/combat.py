@@ -1,11 +1,20 @@
 from colorama import Fore, Style
-from .base import BaseHandler
+
 from engine.utils import (
-    print_bold, print_error, print_success, print_warning, print_info, pause, ask_yes_no,
-    roll_dice, roll_spec,
+    ask_yes_no,
+    pause,
+    print_bold,
+    print_error,
+    print_info,
+    print_success,
+    print_warning,
+    roll_dice,
+    roll_spec,
 )
 
-WOUND_DAMAGE = 2   # Standard damage of a successful hit.
+from .base import BaseHandler
+
+WOUND_DAMAGE = 2  # Standard damage of a successful hit.
 ESCAPE_DAMAGE = 2  # Fleeing gives the enemy a free hit.
 
 
@@ -44,9 +53,11 @@ class CombatHandler(BaseHandler):
 
         for index, enemy in enumerate(enemies):
             self.character.last_enemy_fought = enemy["id"]
-            print_bold(f"\nEnemy: {enemy['name']} (SKILL: {enemy['skill']}, STAMINA: {enemy['stamina']})")
+            print_bold(
+                f"\nEnemy: {enemy['name']} (SKILL: {enemy['skill']}, STAMINA: {enemy['stamina']})"
+            )
 
-            while enemy['stamina'] > 0 and not self.character.is_dead():
+            while enemy["stamina"] > 0 and not self.character.is_dead():
                 if forced_end and rounds >= forced_end["rounds"]:
                     print_info("\nYou manage to escape!")
                     self.goto(forced_end["page"])
@@ -80,8 +91,8 @@ class CombatHandler(BaseHandler):
         print_info("You must defend against all enemies, but you can only hurt one per round.")
 
         rounds = 0
-        while not self.character.is_dead() and any(e['stamina'] > 0 for e in enemies):
-            active = [e for e in enemies if e['stamina'] > 0]
+        while not self.character.is_dead() and any(e["stamina"] > 0 for e in enemies):
+            active = [e for e in enemies if e["stamina"] > 0]
             target = self._choose_target(active, rules)
             if target is None:
                 self._escape(rules["escape_unconditional"])
@@ -89,7 +100,7 @@ class CombatHandler(BaseHandler):
             self.character.last_enemy_fought = target["id"]
             rounds += 1
             self._fight_round(rounds, active, target, rules)
-            if target['stamina'] <= 0:
+            if target["stamina"] <= 0:
                 print_success(f"You have defeated the {target['name']}!")
 
         self._finish(page_data, rules, rounds)
@@ -106,7 +117,9 @@ class CombatHandler(BaseHandler):
         p_roll = roll_dice(2)
         p_attack = p_roll + self.character.skill + modifier
         mod_str = f" {modifier:+d}" if modifier else ""
-        print(f"You rolled {p_roll} + {self.character.skill} SKILL{mod_str} = {Fore.CYAN}{p_attack}{Style.RESET_ALL}")
+        print(
+            f"You rolled {p_roll} + {self.character.skill} SKILL{mod_str} = {Fore.CYAN}{p_attack}{Style.RESET_ALL}"
+        )
 
         for enemy in opponents:
             self._exchange(enemy, p_attack, rules, can_wound=enemy is target)
@@ -118,13 +131,17 @@ class CombatHandler(BaseHandler):
     def _exchange(self, enemy, p_attack, rules, can_wound):
         """Compare Attack Strengths with one enemy and apply the wound."""
         e_roll = roll_dice(2)
-        e_attack = e_roll + enemy['skill']
-        print(f"{enemy['name']} rolled {e_roll} + {enemy['skill']} SKILL = {Fore.RED}{e_attack}{Style.RESET_ALL}")
+        e_attack = e_roll + enemy["skill"]
+        print(
+            f"{enemy['name']} rolled {e_roll} + {enemy['skill']} SKILL = {Fore.RED}{e_attack}{Style.RESET_ALL}"
+        )
 
         if p_attack > e_attack and can_wound:
             damage = self._luck_when_wounding(WOUND_DAMAGE)
-            enemy['stamina'] = max(0, enemy['stamina'] - damage)
-            print_success(f"--> You wound the {enemy['name']} for {damage}! (Its STAMINA: {enemy['stamina']})")
+            enemy["stamina"] = max(0, enemy["stamina"] - damage)
+            print_success(
+                f"--> You wound the {enemy['name']} for {damage}! (Its STAMINA: {enemy['stamina']})"
+            )
         elif e_attack > p_attack:
             damage = self._luck_when_wounded(WOUND_DAMAGE + rules.get("enemy_extra_damage", 0))
             self.character.take_damage(damage)

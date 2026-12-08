@@ -1,4 +1,5 @@
 import random
+
 from colorama import Fore, Style
 
 STARTING_INVENTORY = ("Sword", "Leather Armour", "Backpack")
@@ -9,10 +10,19 @@ PROVISION_HEAL = 4
 class Character:
     # Effect keys handled by apply_effects. The engine layers interactive
     # effects (e.g. choosing which item to hand over) on top of these.
-    EFFECT_KEYS = frozenset({
-        "stamina", "skill", "luck", "gold", "gold_cap", "provisions",
-        "add_items", "remove_items", "lose_random_items",
-    })
+    EFFECT_KEYS = frozenset(
+        {
+            "stamina",
+            "skill",
+            "luck",
+            "gold",
+            "gold_cap",
+            "provisions",
+            "add_items",
+            "remove_items",
+            "lose_random_items",
+        }
+    )
 
     def __init__(self, name, user_id="local_player"):
         self.name = name
@@ -159,13 +169,13 @@ class Character:
     def from_dict(cls, data):
         # Constructing first means fields added in newer versions get defaults
         # when loading older saves.
-        char = cls(name=data['name'], user_id=data.get('user_id', 'local_player'))
+        char = cls(name=data["name"], user_id=data.get("user_id", "local_player"))
         char.__dict__.update(data)
         char.inventory = list(char.inventory)
         return char
 
     def __str__(self):
-        inventory_str = ', '.join(self.inventory) if self.inventory else "Empty"
+        inventory_str = ", ".join(self.inventory) if self.inventory else "Empty"
         return (
             f"{Fore.YELLOW}{Style.BRIGHT}=== {self.name}'s Stats ==={Style.RESET_ALL}\n"
             f"SKILL:   {self.skill}/{self.max_skill}\n"

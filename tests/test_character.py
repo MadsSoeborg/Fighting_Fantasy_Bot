@@ -4,13 +4,12 @@ import tempfile
 import unittest
 
 from engine.storage import SaveManager
-from engine.utils import match_roll, safe_arithmetic, roll_spec, dice_sides
+from engine.utils import dice_sides, match_roll, roll_spec, safe_arithmetic
 from models.character import Character
 from tests.helpers import make_character
 
 
 class CharacterTest(unittest.TestCase):
-
     def test_new_character_stats_in_range(self):
         for _ in range(50):
             c = Character("Hero")
@@ -79,7 +78,6 @@ class CharacterTest(unittest.TestCase):
 
 
 class SaveManagerTest(unittest.TestCase):
-
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -110,7 +108,6 @@ class SaveManagerTest(unittest.TestCase):
 
 
 class UtilsTest(unittest.TestCase):
-
     def test_safe_arithmetic(self):
         self.assertEqual(safe_arithmetic("-4*3"), -12)
         self.assertEqual(safe_arithmetic("5"), 5)
