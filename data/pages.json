@@ -520,7 +520,7 @@
   "53_condition": {
     "type": "condition_item",
     "text": "Do you have a silver item to give her?",
-    "check": { "item": "Silver" },
+    "check": { "category": "silver" },
     "outcomes": {
       "success": "328",
       "failure": "39"
@@ -747,7 +747,7 @@
   "80_condition": {
     "type": "condition_item",
     "text": "Are you wearing a scorpion brooch?",
-    "check": { "item": "Scorpion Brooch" },
+    "check": { "category": "scorpion_brooch" },
     "outcomes": {
       "success": "392",
       "failure": "215"
@@ -1145,7 +1145,7 @@
     "heal_per_arrow": 2,
     "effects": {
       "skill": -1,
-      "remove_items": ["Broadsword"],
+      "remove_items": ["Sword"],
       "add_items": ["Fighting Sword"]
     },
     "next": "112"
@@ -1239,7 +1239,7 @@
   "138": {
     "type": "condition_combat",
     "text": "After the battle...",
-    "check": { "last_enemy_fought": "ape_man_1" },
+    "check": { "last_enemy_fought": "wandering_ape_man" },
     "outcomes": {
       "success": "312",
       "failure": "283"
@@ -1401,7 +1401,7 @@
     "text": "Do you have all the items required to slay the Night Prince, and have you been tattooed?",
     "checks": [
       { "type": "item", "value": "Hag's Hair" },
-      { "type": "item", "value": "Black Pearls" },
+      { "type": "item", "value": "Six Black Pearls" },
       { "type": "item", "value": "Lotus Flower" },
       { "type": "item", "value": "Unicorn Tattoo" }
     ],
@@ -1650,9 +1650,12 @@
     "type": "condition_item_any",
     "text": "Do you have any of the required items to bribe them?",
     "checks": [
-      { "item": "Magic Armour" },
-      { "item": "Magic Ring" },
-      { "item": "Magic Potion" }
+      { "item": "Magic Shield (+1 AS)" },
+      { "item": "Ring of Fire" },
+      { "item": "Ring of Ice" },
+      { "item": "Ring of Invisibility" },
+      { "item": "Ring of the Golden Eye" },
+      { "item": "Potion of Mind Control" }
     ],
     "outcomes": { "success": "260", "failure": "341" }
   },
@@ -2193,22 +2196,22 @@
     "outcomes": { "lucky": "384", "unlucky": "134" }
   },
   "248": {
-    "type": "choice",
+    "type": "transaction",
     "text": "You ask Ben Borryman if he has any silver arrows for sale. He replies that he does not, but will make one for you at a cost of 10 Gold Pieces or two magic items.",
     "choices": {
-      "Pay 10 Gold Pieces.": "248_pay_gold",
-      "Pay with two magic items.": "248_pay_items",
-      "Say you cannot afford the price.": "42"
+      "Pay 10 Gold Pieces.": { "cost": 10, "next": "248_pay_gold" },
+      "Pay with two magic items.": { "requires": { "category": "magic", "count": 2 }, "next": "248_pay_items" },
+      "Say you cannot afford the price.": { "next": "42" }
     }
   },
   "248_pay_gold": {
     "type": "effect",
-    "effects": { "gold": -10, "add_items": ["Silver Arrow"] },
+    "effects": { "add_items": ["Silver Arrow"] },
     "next": "85"
   },
   "248_pay_items": {
     "type": "effect",
-    "effects": { "lose_magic_items": 2, "add_items": ["Silver Arrow"] },
+    "effects": { "give_items": { "category": "magic", "count": 2 }, "add_items": ["Silver Arrow"] },
     "next": "85"
   },
   "249": {
@@ -2304,7 +2307,7 @@
   "260": {
     "type": "effect",
     "text": "The guards take their bribe and let you go. As you walk north you hear the angry shouts of the captured murderer behind you. You hurry on...",
-    "effects": { "lose_magic_item_bribe": 1 },
+    "effects": { "give_items": { "items": ["Magic Shield (+1 AS)", "Ring of Fire", "Ring of Ice", "Ring of Invisibility", "Ring of the Golden Eye", "Potion of Mind Control"], "count": 1 } },
     "next": "222"
   },
   "261": {
@@ -2568,18 +2571,18 @@
     "outcomes": { "success": "254", "failure": "210" }
   },
   "293": {
-    "type": "choice",
+    "type": "transaction",
     "text": "She explains that she has just picked one of her golden flowers... Mrs Pipe asks for any magic item, piece of armour or food (two portions of your Provisions) in exchange for the golden flower.",
     "choices": {
-      "Trade a magic item.": "293_trade_magic",
-      "Trade armour.": "293_trade_armour",
-      "Trade 2 Provisions.": "293_trade_food",
-      "Do not trade and leave.": "24"
+      "Trade a magic item.": { "requires": { "category": "magic" }, "next": "293_trade_magic" },
+      "Trade armour.": { "requires": { "item": "Leather Armour" }, "next": "293_trade_armour" },
+      "Trade 2 Provisions.": { "requires": { "provisions": 2 }, "next": "293_trade_food" },
+      "Do not trade and leave.": { "next": "24" }
     }
   },
   "293_trade_magic": {
     "type": "effect",
-    "effects": { "lose_magic_item_trade": 1, "add_items": ["Golden Flower"] },
+    "effects": { "give_items": { "category": "magic", "count": 1 }, "add_items": ["Golden Flower"] },
     "next": "24"
   },
   "293_trade_armour": {
@@ -2805,7 +2808,7 @@
     "type": "combat",
     "text": "The blacksmith looks surprised at your unprovoked aggression and pulls another red-hot iron bar from the fire... He is very angry and lunges at you with the bar.",
     "enemies": ["blacksmith_1"],
-    "rules": { "player_extra_damage_on_hit": 1 },
+    "rules": { "enemy_extra_damage": 1 },
     "outcomes": { "win": "395", "lose": "GAME_OVER" }
   },
   "324": {
@@ -2846,7 +2849,7 @@
   "328": {
     "type": "effect",
     "text": "You take the silver item out of your backpack and hand it to the Serpent Queen. She is delighted... She shows you to the front door and tips you 2 Gold Pieces. Outside you set off north.",
-    "effects": { "lose_silver_item_bribe": 1, "gold": 2 },
+    "effects": { "give_items": { "category": "silver", "count": 1 }, "gold": 2 },
     "next": "333"
   },
   "329": {
@@ -2916,7 +2919,7 @@
   },
   "336_condition": {
     "type": "condition_item",
-    "check": { "item": "Gems" },
+    "check": { "item": "Two Gems" },
     "outcomes": { "success": "302", "failure": "336_no_gems" }
   },
   "336_no_gems": {
@@ -2973,7 +2976,7 @@
   "343": {
     "type": "effect",
     "text": "You fall to the floor, unconscious. Lose 3 STAMINA points. If you are still alive, you awake to find yourself lying outside the shop in Clog Street. You will find that any silver items you had are now missing. You stand up and set off angrily along the street.",
-    "effects": { "stamina": -3, "lose_silver_items": 1 },
+    "effects": { "stamina": -3, "lose_category": "silver" },
     "next": "100"
   },
   "344": {
@@ -3211,7 +3214,7 @@
   "367": {
     "type": "effect",
     "text": "The Trolls watch carefully as you open your backpack. You give them all your gold except for 1 Gold Piece which you manage to palm without their noticing. They then march you to the city's North Gate... and give you a forceful boot up the backside.",
-    "effects": { "lose_all_gold_but_one": 1 },
+    "effects": { "gold_cap": 1 },
     "next": "156_condition"
   },
   "368": {

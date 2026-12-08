@@ -2,27 +2,29 @@ import json
 import os
 import sys
 from engine.game import GameEngine
-from engine.utils import clear_screen, print_header, print_error
+from engine.utils import clear_screen, print_header, print_error, pause
 
-def load_data():
+DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+
+
+def load_json(filename):
+    path = os.path.join(DATA_DIR, filename)
     try:
-        base_path = os.path.dirname(__file__)
-        
-        with open(os.path.join(base_path, "data/pages.json"), "r", encoding="utf-8") as f:
-            story = json.load(f)
-        with open(os.path.join(base_path, "data/enemies.json"), "r", encoding="utf-8") as f:
-            enemies = json.load(f)
-        return story, enemies
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
     except FileNotFoundError as e:
-        print_error(f"FATAL: Could not load data files. {e}")
-        sys.exit(1)
+        print_error(f"FATAL: Could not load data file. {e}")
     except json.JSONDecodeError as e:
-        print_error(f"FATAL: JSON format error. {e}")
-        sys.exit(1)
+        print_error(f"FATAL: JSON format error in {filename}. {e}")
+    sys.exit(1)
+
 
 def main_menu():
-    story_data, enemy_data = load_data()
-    engine = GameEngine(story_data, enemy_data)
+    engine = GameEngine(
+        story_data=load_json("pages.json"),
+        enemy_data=load_json("enemies.json"),
+        item_data=load_json("items.json"),
+    )
 
     while True:
         clear_screen()
@@ -32,11 +34,10 @@ def main_menu():
         print("3. View Character Stats")
         print("4. Delete Character")
         print("5. Quit")
-        
+
         choice = input("\nSelect an option: ").strip()
 
         if choice == "1":
-            clear_screen()
             if engine.create_character_flow():
                 engine.play()
         elif choice == "2":
@@ -46,18 +47,21 @@ def main_menu():
             engine.show_stats()
         elif choice == "4":
             confirm = input("Are you sure you want to delete your character? (y/n): ")
-            if confirm.lower() == 'y':
+            if confirm.strip().lower() == 'y':
                 if engine.delete_character():
                     print("Character deleted.")
                 else:
                     print("No character to delete.")
-                input("Press Enter...")
+                pause()
         elif choice == "5":
             print("Goodbye!")
-            sys.exit()
-        else:
-            pass
+            return
+
 
 if __name__ == "__main__":
-    os.system('') 
-    main_menu()
+    os.system('')  # Enables ANSI colour codes in older Windows consoles.
+    try:
+        main_menu()
+    except (KeyboardInterrupt, EOFError):
+        # Progress is saved after every page, so it is safe to exit here.
+        print("\nGoodbye!")
