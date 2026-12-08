@@ -70,6 +70,25 @@ After editing, run the tests. `tests/test_data.py` checks for broken links, unkn
 python -m unittest discover -s tests -t .
 ```
 
+## Development
+
+Install the development tools (Ruff for linting and formatting, plus pre-commit):
+
+```bash
+pip install -r requirements-dev.txt
+pre-commit install   # optional: lint and format staged files on every commit
+```
+
+Before pushing, run:
+
+```bash
+ruff check --fix .   # lint (and auto-fix what it safely can)
+ruff format .        # format
+python -m unittest discover -s tests -t .
+```
+
+Lint rules and formatting live in `pyproject.toml`. GitHub Actions (`.github/workflows/ci.yml`) runs all three on every pull request and on pushes to `main`. Tests run on both the oldest supported Python (3.9) and a current one.
+
 ## Cheat Code
 Struggling to survive?
 *   When creating a new character, name yourself `Ian Livingstone` to activate **God Mode** (Max stats + 50 Gold).
