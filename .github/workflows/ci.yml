@@ -20,11 +20,17 @@ jobs:
         run: ruff format --check --diff .
 
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        # Oldest supported version (see pyproject.toml) and a current one.
-        python-version: ["3.9", "3.13"]
+        include:
+          # Oldest supported version (see pyproject.toml). Python 3.9 is end-of-life
+          # and has no builds for newer runner images, so it is pinned to 24.04.
+          - python-version: "3.9"
+            os: ubuntu-24.04
+          - python-version: "3.13"
+            os: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
