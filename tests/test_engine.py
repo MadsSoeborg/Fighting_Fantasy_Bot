@@ -1,3 +1,4 @@
+import contextlib
 import random
 import unittest
 from unittest import mock
@@ -194,30 +195,33 @@ class RandomPlaythroughTest(EngineTestCase):
 
     GAMES = 150
     MAX_INPUTS = 1500
-    INPUTS = ["", "", "1", "1", "2", "2", "3", "4", "5", "6", "y", "n", "r", "e", "s", "0", "x"]
+    INPUTS = ("", "", "1", "1", "2", "2", "3", "4", "5", "6", "y", "n", "r", "e", "s", "0", "x")
+
+    def _random_input(self, rng, visited):
+        """An input() replacement that answers randomly and gives up after MAX_INPUTS."""
+        calls = 0
+
+        def fake_input(prompt=""):
+            nonlocal calls
+            calls += 1
+            if calls > self.MAX_INPUTS:
+                raise _OutOfInput
+            visited.add(self.engine.character.current_location)
+            return rng.choice(self.INPUTS)
+
+        return fake_input
 
     def test_random_playthroughs_never_crash(self):
         visited = set()
         endings = 0
         for seed in range(self.GAMES):
             random.seed(seed)
-            rng = random.Random(seed)
-            calls = [0]
-
-            def fake_input(prompt=""):
-                calls[0] += 1
-                if calls[0] > self.MAX_INPUTS:
-                    raise _OutOfInput
-                visited.add(self.engine.character.current_location)
-                return rng.choice(self.INPUTS)
-
+            fake_input = self._random_input(random.Random(seed), visited)
             self.engine.character = make_character()
             self.engine.save_character()
             with self.subTest(seed=seed), mock.patch("builtins.input", side_effect=fake_input):
-                try:
+                with contextlib.suppress(_OutOfInput):
                     self.engine.play()
-                except _OutOfInput:
-                    pass
                 endings += self.engine.game_ended
             output = self.output.getvalue()
             for marker in ("FATAL", "Unknown Page Type", "No outcome defined", "Unknown dice game"):

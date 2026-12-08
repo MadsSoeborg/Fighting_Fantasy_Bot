@@ -101,7 +101,9 @@ class GameEngine:
     # --- Global Input ---
     def get_input_cmd(self):
         print(
-            f"\n{Fore.LIGHTBLACK_EX}[Commands: # to choose, 's' for stats, 'e' to eat, 'q' to save & quit]{Style.RESET_ALL}"
+            f"\n{Fore.LIGHTBLACK_EX}"
+            "[Commands: # to choose, 's' for stats, 'e' to eat, 'q' to save & quit]"
+            f"{Style.RESET_ALL}"
         )
         return input("> ").strip().lower()
 

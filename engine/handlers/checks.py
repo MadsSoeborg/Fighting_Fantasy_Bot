@@ -154,7 +154,8 @@ class CheckHandler(BaseHandler):
         roll = roll_spec(page_data.get("dice_roll", "1d6"))
         enemy_id = match_roll(page_data["encounters"], roll)
         print_warning(
-            f"You rolled a {roll}. A creature appears! It is a {self.game.enemy_data[enemy_id]['name']}!"
+            f"You rolled a {roll}. A creature appears! "
+            f"It is a {self.game.enemy_data[enemy_id]['name']}!"
         )
 
         combat_data = {"enemies": [enemy_id], "outcomes": page_data["outcomes"]}

@@ -73,11 +73,13 @@ class CombatHandler(BaseHandler):
                 break
             print_success(f"You have defeated the {enemy['name']}!")
 
-            if escape_after and escape_after["enemy"] == enemy["id"] and index + 1 < len(enemies):
-                if ask_yes_no("Do you want to flee now instead of fighting on?"):
-                    self.goto(escape_after["page"])
-                    pause()
-                    return
+            can_flee = (
+                escape_after and escape_after["enemy"] == enemy["id"] and index + 1 < len(enemies)
+            )
+            if can_flee and ask_yes_no("Do you want to flee now instead of fighting on?"):
+                self.goto(escape_after["page"])
+                pause()
+                return
 
         self._finish(page_data, rules, rounds)
 
@@ -118,7 +120,8 @@ class CombatHandler(BaseHandler):
         p_attack = p_roll + self.character.skill + modifier
         mod_str = f" {modifier:+d}" if modifier else ""
         print(
-            f"You rolled {p_roll} + {self.character.skill} SKILL{mod_str} = {Fore.CYAN}{p_attack}{Style.RESET_ALL}"
+            f"You rolled {p_roll} + {self.character.skill} SKILL{mod_str} = "
+            f"{Fore.CYAN}{p_attack}{Style.RESET_ALL}"
         )
 
         for enemy in opponents:
@@ -133,7 +136,8 @@ class CombatHandler(BaseHandler):
         e_roll = roll_dice(2)
         e_attack = e_roll + enemy["skill"]
         print(
-            f"{enemy['name']} rolled {e_roll} + {enemy['skill']} SKILL = {Fore.RED}{e_attack}{Style.RESET_ALL}"
+            f"{enemy['name']} rolled {e_roll} + {enemy['skill']} SKILL = "
+            f"{Fore.RED}{e_attack}{Style.RESET_ALL}"
         )
 
         if p_attack > e_attack and can_wound:

@@ -104,7 +104,8 @@ class CommerceHandler(BaseHandler):
 
             for i, item in enumerate(sellable, 1):
                 print(
-                    f"{i}. Sell {item} for {Fore.YELLOW}{self._price(prices, item)} Gold{Style.RESET_ALL}"
+                    f"{i}. Sell {item} for "
+                    f"{Fore.YELLOW}{self._price(prices, item)} Gold{Style.RESET_ALL}"
                 )
             print(f"{len(sellable) + 1}. Leave")
 
@@ -157,7 +158,8 @@ class CommerceHandler(BaseHandler):
                 print_warning("You can't afford the stake.")
                 break
             print_info(
-                f"\nRound {play}/{max_plays} - Gold: {self.character.gold}. Stake: {stake}, pot: {pot}"
+                f"\nRound {play}/{max_plays} - Gold: {self.character.gold}. "
+                f"Stake: {stake}, pot: {pot}"
             )
             if not ask_yes_no("Play a round?"):
                 break

@@ -101,7 +101,10 @@ class Character:
 
         self.provisions -= 1
         self.heal(PROVISION_HEAL)
-        return f"You ate a meal. Stamina is now {self.stamina}/{self.max_stamina}. Provisions left: {self.provisions}"
+        return (
+            f"You ate a meal. Stamina is now {self.stamina}/{self.max_stamina}. "
+            f"Provisions left: {self.provisions}"
+        )
 
     # --- Effects ---
 
