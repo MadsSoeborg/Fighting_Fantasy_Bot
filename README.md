@@ -13,7 +13,7 @@ A text-based RPG engine that brings the classic *Fighting Fantasy* gamebook expe
 
 ## Installation & Setup
 
-You need **Python 3** installed on your computer.
+You need **Python 3.11 or newer** installed on your computer.
 
 1.  **Clone or Download** this repository.
 2.  Open your terminal (Command Prompt, PowerShell, or Terminal).
@@ -87,7 +87,7 @@ ruff format .        # format
 python -m unittest discover -s tests -t .
 ```
 
-Lint rules and formatting live in `pyproject.toml`. GitHub Actions (`.github/workflows/ci.yml`) runs all three on every pull request and on pushes to `main`. Tests run on both the oldest supported Python (3.9) and a current one.
+Lint rules and formatting live in `pyproject.toml`. GitHub Actions (`.github/workflows/ci.yml`) runs all three on every pull request and on pushes to `main`. Tests run on the oldest and newest supported Python (3.11 and 3.15).
 
 ## Cheat Code
 Struggling to survive?

@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.13"
+          python-version: "3.15"
       - run: pip install -r requirements-dev.txt
       - name: Lint
         run: ruff check --output-format=github .
@@ -20,17 +20,13 @@ jobs:
         run: ruff format --check --diff .
 
   test:
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        include:
-          # Oldest supported version (see pyproject.toml). Python 3.9 is end-of-life
-          # and has no builds for newer runner images, so it is pinned to 24.04.
-          - python-version: "3.9"
-            os: ubuntu-24.04
-          - python-version: "3.13"
-            os: ubuntu-latest
+        # Oldest and newest supported Python. When the oldest reaches end-of-life,
+        # raise it here and in pyproject.toml (requires-python, target-version).
+        python-version: ["3.11", "3.15"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
